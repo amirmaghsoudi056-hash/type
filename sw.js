@@ -1,4 +1,4 @@
-const C='type-v1',F=['./','index.html','manifest.webmanifest','icon.png'];
+const C='type-v2',F=['./','index.html','manifest.webmanifest','icon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('type-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 /* cached first; anything of ours that went missing is cached again (translation requests are never cached) */

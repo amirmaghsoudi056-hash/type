@@ -67,22 +67,26 @@ function guessLatin(w){
 }
 const toFa=t=>t.replace(/[A-Za-z]+/g,w=>f2p[w.toLowerCase()]??guessFa(w)).replace(/\?/g,'؟').replace(/,/g,'،');
 const toLatin=t=>t.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u0621-\u063A\u0641-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u200c]+/g,w=>p2f[w]??guessLatin(w)).replace(/؟/g,'?').replace(/،/g,',');
-/* Sorani (casual Latin spelling), common words and phrases only */
-const KU={'سلام':'slaw','چطوری':'choni','خوبی':'bashi','خوبم':'bashm','خوب':'bash','ممنون':'supas','مرسی':'supas','خداحافظ':'xwa hafiz','بله':'bale','آره':'bale','نه':'na','داداش':'kaka','برادر':'bra','خواهر':'xushk','مادر':'dayk','پدر':'bawk','دوست':'hawre','من':'min','تو':'to','آب':'aw','نان':'nan','خانه':'mal','خونه':'mal','کجا':'kwe','کجایی':'la kweyt','چرا':'bochi','چیه':'chiya','اسمت چیه':'nawt chiya','دوستت دارم':'xoshm dawey','امروز':'amro','فردا':'sbayni','دیروز':'dweni','صبح بخیر':'beyani bash','شب بخیر':'shaw bash','خیلی':'zor','بد':'xrap','بیا':'wara','برو':'bro','ببخشید':'bibura','بفرما':'farmu','یک':'yek','دو':'du','سه':'se','چهار':'chwar','پنج':'penj'};
-function soraniLatin(t){
- const M={'ا':'a','ب':'b','پ':'p','ت':'t','ج':'j','چ':'ch','ح':'h','خ':'x','د':'d','ر':'r','ڕ':'rr','ز':'z','ژ':'zh','س':'s','ش':'sh','ع':"'",'غ':'gh','ف':'f','ڤ':'v','ق':'q','ک':'k','گ':'g','ل':'l','ڵ':'ll','م':'m','ن':'n','ۆ':'o','ه':'h','ھ':'h','ە':'a','ێ':'e','ئ':'','‌':''},V='اەۆێ';
- return t.replace(/وو/g,'u').replace(/[\u0600-\u06FF\u200c]/g,(c,n,all)=>{
-  if(c==='و'||c==='ی'){const p=all[n-1],x=all[n+1],cons=!p||p===' '||V.includes(p)||(x&&V.includes(x));return c==='و'?(cons?'w':'u'):(cons?'y':'i')}
-  return c==='؟'?'?':c==='،'?',':M[c]??c});
-}
+/* Kurdish (Sorani) in Arabic letters to Latin letters, so it still reads as Kurdish.
+   Works with a Persian keyboard too, where ە is typed as ه and ۆ as و. */
+const KW={'سلاو':'slaw','سڵاو':'slaw','من':'min','زور':'zor','زۆر':'zor','باشه':'basha','سوپاس':'supas','خوا':'xwa','برا':'bra','برۆ':'bro','برو':'bro','دلم':'dlm','گیان':'gyan','کورد':'kurd','کوردی':'kurdi','کوردستان':'kurdistan','نازانم':'nazanim','دەزانم':'dazanim','دزانم':'dazanim','کە':'ka','که':'ka','له':'la','لە':'la','به':'ba','بە':'ba','و':'u'};
 function toKurdish(t){
- if(/[ەۆێڕڵڤ]/.test(t))return soraniLatin(t);
- let x=' '+t.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/([؟?،,.!])/g,' $1').replace(/\s+/g,' ')+' ';
- for(const k of Object.keys(KU).sort((a,b)=>b.length-a.length))while(x.includes(' '+k+' '))x=x.replace(' '+k+' ',' '+KU[k]+' ');
- return x.trim().replace(/[\u0600-\u06FF\u200c]+/g,w=>w.length>1?'['+w+']':w).replace(/ ([?؟!.,،])/g,'$1');
+ const M={'ا':'a','آ':'a','ب':'b','پ':'p','ت':'t','ج':'j','چ':'ch','ح':'h','خ':'x','د':'d','ر':'r','ڕ':'r','ز':'z','ژ':'zh','س':'s','ش':'sh','ع':'','غ':'gh','ف':'f','ڤ':'v','ق':'q','ک':'k','گ':'g','ل':'l','ڵ':'ll','م':'m','ن':'n','ۆ':'o','ە':'a','ێ':'e','ئ':'','ھ':'h'},V='اآەۆێ';
+ const word=w=>{
+  if(KW[w])return KW[w];
+  const c=[...w.replace(/ه\u200c/g,'ە').replace(/\u200c/g,'').replace(/وو/g,'U')];
+  return c.map((x,n)=>{
+   const p=c[n-1],q=c[n+1],near=V.includes(p||'-')||V.includes(q||'-');
+   if(x==='U')return 'u';
+   if(x==='و')return !n||near?'w':'o';
+   if(x==='ی')return !n||near?'y':'i';
+   if(x==='ه')return !n||V.includes(q||'-')?'h':'a';
+   return M[x]??x}).join('');
+ };
+ return t.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u0621-\u063A\u0641-\u064A\u0679-\u06D5\u200c]+/g,word).replace(/؟/g,'?').replace(/،/g,',');
 }
 let mode='fa';
-const NOTE={fa:'فینگلیش بنویس تا فارسی بشه، یا برعکس. حدسیه؛ قبل کپی نگاه کن.',en:'فقط آنلاین. متنت برای سرویس MyMemory فرستاده می‌شه؛ چیز خصوصی ننویس.',ku:'فارسی رایج یا متن کوردی بنویس. تقریبیه؛ کلمه‌ی ناشناخته توی [ ] می‌مونه.'};
+const NOTE={fa:'فینگلیش بنویس تا فارسی بشه، یا برعکس. حدسیه؛ قبل کپی نگاه کن.',en:'فقط آنلاین. متنت برای سرویس MyMemory فرستاده می‌شه؛ چیز خصوصی ننویس.',ku:'کوردی بنویس (مثلاً سلاو چونی کاکه) تا با حروف انگلیسی بشه. اگه کلمه‌ای غلط شد، نتیجه رو اصلاح کن.'};
 function convert(){
  $('tnote').textContent=NOTE[mode];$('tgo').hidden=mode!=='en';
  const t=$('tin').value;
